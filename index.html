@@ -4,7 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>クリスマスの窓</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="曇った窓を指で拭くと、クリスマスの言葉が届きます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="クリスマスの窓">
+<meta property="og:description" content="曇った窓を指で拭くと、クリスマスの言葉が届きます。">
+<meta property="og:image" content="https://tkoi-fgt.github.io/MerryChristmas/thumbnail.jpg">
+<meta property="og:url" content="https://tkoi-fgt.github.io/MerryChristmas/">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
@@ -83,6 +93,9 @@ body.night #fog,body.night .glass{opacity:0}
 body.night .mug,body.night .sill{filter:brightness(.4)}
 body.night .mug span{display:none}
 body.night #card{opacity:0!important;visibility:hidden;transition:opacity 1.2s,visibility 0s 1.2s}
+.check{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer}
+.check input{width:20px;height:20px;margin:0;accent-color:#14202a}
+#mute{position:fixed;top:calc(18px + env(safe-area-inset-top,0px));right:18px;font-size:.8rem;color:#fbf3e4;background:#0b1724cc}
 </style>
 </head>
 <body>
@@ -96,12 +109,16 @@ body.night #card{opacity:0!important;visibility:hidden;transition:opacity 1.2s,v
 <div class="gift" aria-hidden="true"></div>
 <div class="mug" aria-hidden="true"><span></span><span></span><span></span></div>
 <div class="sill" aria-hidden="true"></div>
+<audio id="roomBgm" src="room.mp3" loop preload="none"></audio>
+<audio id="nightBgm" src="night.mp3" loop preload="none"></audio>
+<button type="button" id="mute" hidden></button>
 <main class="ui">
   <div id="start">
     <h1>窓の向こうに、<br>あなたへの言葉があります</h1>
     <form id="form">
       <input id="name" aria-label="お名前" value="あなた" maxlength="24" autocomplete="off">
       <small>お名前は変えなくても大丈夫です。<br>入力しても、送信も保存もされません。</small>
+      <label class="check"><input type="checkbox" id="sound">音楽と効果音を鳴らす</label>
       <button>窓辺に立つ</button>
     </form>
   </div>
@@ -304,7 +321,7 @@ function draw(t){
   var sy=tg.top-h*.012,sr=h*.045*(1+flare*1.6);
   var rise=Math.max(0,Math.min(1,(el-4.4)/2.6));rise=rise*rise*(3-2*rise);
   sy+=(H*.09-sy)*rise;sr*=1-rise*.45;
-  if(dark&&el>7.3&&!flew&&!still){flew=true;shoot={x:cx,y:sy,t0:t}}
+  if(dark&&el>7.3&&!flew&&!still){flew=true;shoot={x:cx,y:sy,t0:t};starSound()}
   if(!flew){
   glow(cx,sy,sr*3.2,'255,226,150',.95);
   s.fillStyle='#ffe9b8';s.beginPath();
@@ -376,7 +393,27 @@ function fogUp(){
     f.fillStyle='rgba(255,255,255,.20)';f.fillText(name,0,0);f.restore()}
   cells={};
 }
-function chime(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+var soundOn=false,fadeT=0;
+function unlock(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state!=='running')audioCtx.resume()}catch(e){}}
+function music(){
+  var want=soundOn&&!document.hidden?$(dark?'nightBgm':'roomBgm'):null,all=[$('roomBgm'),$('nightBgm')];
+  clearInterval(fadeT);
+  if(want&&want.paused){want.volume=0;var p=want.play();if(p)p.catch(function(){soundOn=false;label()})}
+  fadeT=setInterval(function(){var done=true;all.forEach(function(a){
+    var goal=a===want?1:0,v=a.volume+(goal?.04:-.04);v=Math.max(0,Math.min(1,v));a.volume=v;
+    if(goal?v<1:v>0)done=false;else if(!goal&&!a.paused)a.pause()});
+    if(done||(!want&&document.hidden)){clearInterval(fadeT);all.forEach(function(a){if(a!==want)a.pause()})}},80);
+}
+function label(){$('mute').textContent=soundOn?'音を消す':'音を出す';$('mute').setAttribute('aria-pressed',soundOn)}
+function setSound(v){soundOn=v;$('sound').checked=v;if(v)unlock();label();music()}
+$('mute').onclick=function(){setSound(!soundOn)};
+document.addEventListener('visibilitychange',music);
+function tone(fr,at,len,vol){var o=audioCtx.createOscillator(),g=audioCtx.createGain(),t0=audioCtx.currentTime+at;
+  o.frequency.value=fr;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+len);
+  o.connect(g).connect(audioCtx.destination);o.start(t0);o.stop(t0+len+.05)}
+function starSound(){if(!soundOn||!audioCtx)return;
+  [3136,2794,2349,2093,1760,1568].forEach(function(fr,i){tone(fr,i*.11,.9,.05*(1-i*.1))})}
+function chime(){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
   [1318.5,1760,2637].forEach(function(fr,i){var o=audioCtx.createOscillator(),g=audioCtx.createGain(),t0=audioCtx.currentTime+i*.16;
     o.type='sine';o.frequency.value=fr;g.gain.setValueAtTime(0,t0);
     g.gain.linearRampToValueAtTime(.07/(i+1),t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+1.6);
@@ -403,13 +440,14 @@ function wipe(x,y,px,py){
   if(ratio>=.38){state='read';$('card').classList.add('on');$('guide').hidden=true;
     $('candle').disabled=false;hint('蝋燭を吹き消してみて',4000);
     if(!still){flare=1;burst(W/2,H*.42,70);chime();
-      if(rare)setTimeout(function(){shoot={x:W*.08,y:H*.10,t0:performance.now()}},900)}}
+      if(rare)setTimeout(function(){shoot={x:W*.08,y:H*.10,t0:performance.now()};starSound()},900)}}
 }
 function hint(msg,delay){clearTimeout(hintTimer);$('hint').textContent='';if(msg)hintTimer=setTimeout(function(){$('hint').textContent=msg},delay)}
 function setDark(v){
   dark=v;flew=false;shoot=null;darkAt=performance.now();document.body.classList.toggle('night',v);
   $('candle').classList.toggle('out',v);$('candle').setAttribute('aria-label',v?'蝋燭に火を灯す':'蝋燭を吹き消す');
   hint(v?'火を灯すと、部屋に戻れます':'',9000);
+  music();
   if(still){night=v?1:0;draw(0)}
 }
 $('candle').onclick=function(){setDark(!dark)};
@@ -423,7 +461,7 @@ function begin(){
   $('start').hidden=true;$('card').hidden=true;$('card').style.opacity=0;$('card').classList.remove('on');$('guide').hidden=false;$('copy').textContent='言葉をコピー';
 }
 $('name').onfocus=function(){var i=this;setTimeout(function(){i.select()},0)};
-$('form').onsubmit=function(e){e.preventDefault();name=$('name').value.trim();if(!name){name=$('name').value='あなた'}$('name').blur();begin()};
+$('form').onsubmit=function(e){e.preventDefault();name=$('name').value.trim();if(!name){name=$('name').value='あなた'}$('name').blur();$('mute').hidden=false;begin();setSound($('sound').checked)};
 fc.onpointerdown=function(e){if(state==='start'||dark)return;fc.setPointerCapture(e.pointerId);last=[e.clientX,e.clientY];wipe(e.clientX,e.clientY,e.clientX,e.clientY)};
 fc.onpointermove=function(e){if(!last)return;wipe(e.clientX,e.clientY,last[0],last[1]);last=[e.clientX,e.clientY]};
 fc.onpointerup=fc.onpointercancel=function(){last=null};
