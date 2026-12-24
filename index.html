@@ -35,9 +35,9 @@ form button{background:#14202a;color:#fbf3e4}
    radial-gradient(420px 300px at 8% 12%,rgba(255,196,120,.14),transparent 70%),
    radial-gradient(520px 360px at 94% 88%,rgba(255,170,100,.10),transparent 70%),
    linear-gradient(115deg,transparent 42%,rgba(255,255,255,.045) 50%,transparent 58%)}
-.sill{position:fixed;left:0;right:0;bottom:0;height:26px;pointer-events:none;
+.sill{position:fixed;left:0;right:0;bottom:0;height:26px;pointer-events:none;transform:translateX(calc(var(--px,0px)*-.6)) scaleX(1.04);
   background:linear-gradient(#3a2a20,#241812);box-shadow:0 -1px 0 rgba(255,220,180,.25),0 -14px 28px rgba(0,0,0,.35)}
-.candle{position:fixed;left:6%;bottom:26px;width:20px;height:46px;pointer-events:none;
+.candle{position:fixed;left:6%;bottom:26px;transform:translate(calc(var(--px,0px)*-1.7),calc(var(--py,0px)*-1.3));width:20px;height:46px;pointer-events:none;
   background:linear-gradient(90deg,#e8dcc4,#fbf3e0 45%,#d9c8a8);border-radius:3px 3px 2px 2px;
   box-shadow:0 0 44px 14px rgba(255,190,110,.28)}
 .candle i{position:absolute;left:50%;top:-17px;width:9px;height:15px;margin-left:-4.5px;
@@ -45,7 +45,7 @@ form button{background:#14202a;color:#fbf3e4}
   border-radius:50% 50% 50% 50%/62% 62% 38% 38%;transform-origin:50% 100%;
   animation:flick 1.6s ease-in-out infinite}
 @keyframes flick{0%,100%{transform:scale(1) rotate(-2deg)}30%{transform:scale(1.08,1.14) rotate(2.5deg)}55%{transform:scale(.94,1.02) rotate(-3.5deg)}80%{transform:scale(1.04,1.1) rotate(1.5deg)}}
-.mug{position:fixed;right:6%;bottom:26px;width:40px;height:30px;pointer-events:none;
+.mug{position:fixed;right:6%;bottom:26px;transform:translate(calc(var(--px,0px)*-1.7),calc(var(--py,0px)*-1.3));width:40px;height:30px;pointer-events:none;
   background:linear-gradient(90deg,#7e2f2a,#a83c34 45%,#6e2823);border-radius:3px 3px 9px 9px;
   box-shadow:0 0 30px 6px rgba(255,170,100,.14)}
 .mug:before{content:"";position:absolute;right:-13px;top:5px;width:15px;height:15px;
@@ -55,6 +55,13 @@ form button{background:#14202a;color:#fbf3e4}
   filter:blur(2px);animation:steam 3.2s ease-in-out infinite}
 .mug span:nth-child(1){left:9px}.mug span:nth-child(2){left:19px;animation-delay:1.1s}.mug span:nth-child(3){left:28px;animation-delay:2s}
 @keyframes steam{0%{transform:translateY(6px) scaleY(.7);opacity:0}40%{opacity:.8}100%{transform:translateY(-14px) translateX(4px) scaleY(1.15);opacity:0}}
+.gift{position:fixed;right:calc(6% + 66px);bottom:26px;width:34px;height:26px;pointer-events:none;
+  background:linear-gradient(90deg,#274d4a,#35665f 45%,#21423f);border-radius:2px;
+  transform:translate(calc(var(--px,0px)*-1.7),calc(var(--py,0px)*-1.3));
+  box-shadow:0 0 22px 4px rgba(255,170,100,.10)}
+.gift:before{content:"";position:absolute;left:14px;top:0;width:6px;height:100%;background:#d9a84e}
+.gift:after{content:"";position:absolute;left:0;top:10px;width:100%;height:5px;background:#d9a84e}
+body.night .gift{filter:brightness(.4)}
 @media (prefers-reduced-motion: reduce){.candle i,.mug span{animation:none}}
 #card.on p{animation:rise 1.1s both}
 #card.on #msg{animation-delay:.45s}
@@ -70,8 +77,8 @@ form button{background:#14202a;color:#fbf3e4}
 .out.candle i{display:none}
 .out.candle b{animation:smoke 3s ease-out}
 @keyframes smoke{0%{opacity:1;transform:scaleY(.3)}100%{opacity:0;transform:translate(14px,-50px) scaleY(1.6)}}
-#hint{position:fixed;left:calc(6% - 4px);bottom:100px;font-size:.85rem;pointer-events:none;text-shadow:0 1px 8px #000,0 0 4px #000}
-#fog,.glass,.mug,.sill,#card{transition:opacity 2s,filter 2s}
+#hint{position:fixed;left:calc(6% - 4px);bottom:100px;transform:translate(calc(var(--px,0px)*-1.7),calc(var(--py,0px)*-1.3));font-size:.85rem;pointer-events:none;text-shadow:0 1px 8px #000,0 0 4px #000}
+#fog,.glass,.mug,.sill,.gift,#card{transition:opacity 2s,filter 2s}
 body.night #fog,body.night .glass{opacity:0}
 body.night .mug,body.night .sill{filter:brightness(.4)}
 body.night .mug span{display:none}
@@ -81,10 +88,12 @@ body.night #card{opacity:0!important;visibility:hidden;transition:opacity 1.2s,v
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
 <canvas id="fog" aria-hidden="true"></canvas>
+<canvas id="dust" aria-hidden="true" style="pointer-events:none"></canvas>
 <div class="frame" aria-hidden="true"></div>
 <div class="glass" aria-hidden="true"></div>
 <button type="button" class="candle" id="candle" aria-label="蝋燭を吹き消す" disabled><i></i><b></b></button>
 <div id="hint" aria-live="polite"></div>
+<div class="gift" aria-hidden="true"></div>
 <div class="mug" aria-hidden="true"><span></span><span></span><span></span></div>
 <div class="sill" aria-hidden="true"></div>
 <main class="ui">
@@ -149,7 +158,7 @@ var CLOSINGS = [
           "来年もあなたらしく、輝いていけますように。"
         ];
 var $=function(id){return document.getElementById(id)};
-var sc=$('scene'),fc=$('fog'),s=sc.getContext('2d'),f=fc.getContext('2d');
+var sc=$('scene'),fc=$('fog'),dc=$('dust'),s=sc.getContext('2d'),f=fc.getContext('2d'),dctx=dc.getContext('2d');
 var W,H,dpr,lights=[],stars=[],flakes=[],sceneStatic=null,parX=0,parY=0,tarX=0,tarY=0,state='start',cells={},last=null,text='',name='',timer=0,sparks=[],flare=0,rare=false,shoot=null,audioCtx=null;
 var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function glow(x,y,r,c,a){var g=s.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+c+','+a+')');g.addColorStop(1,'rgba('+c+',0)');s.fillStyle=g;s.fillRect(x-r,y-r,r*2,r*2)}
@@ -191,9 +200,15 @@ function buildStatic(){
   hg.addColorStop(0,'rgba(255,176,92,.42)');hg.addColorStop(1,'rgba(255,176,92,0)');
   c.fillStyle=hg;c.fillRect(cx-h*.72,base-h*1.14,h*1.44,h*1.44);
   // trunk
-  c.fillStyle='#4a2f22';c.fillRect(cx-h*.022,base-h*.19,h*.044,h*.2);
+  c.fillStyle='#3d2619';c.beginPath();
+  c.moveTo(cx-h*.020,base-h*.19);c.lineTo(cx+h*.020,base-h*.19);
+  c.quadraticCurveTo(cx+h*.030,base-h*.03,cx+h*.085,base+h*.012);
+  c.lineTo(cx-h*.085,base+h*.012);
+  c.quadraticCurveTo(cx-h*.030,base-h*.03,cx-h*.020,base-h*.19);c.fill();
+  c.fillStyle='rgba(230,238,248,.85)';
+  c.beginPath();c.ellipse(cx,base+h*.014,h*.11,h*.020,0,0,7);c.fill();
   // foliage: dark mass first, then many drooping branches
-  var greens=['#0e2c1e','#143824','#1a4630','#21543a','#2a6547'];
+  var greens=['#0c2a20','#123626','#18452f','#1f573c','#2a6b4a'];
   for(var i=0;i<7;i++){var ty=tg.top+i*h*.105,tw=h*(.055+i*.038);
     c.fillStyle=greens[0];c.beginPath();c.moveTo(cx,ty);
     c.quadraticCurveTo(cx+tw*.4,ty+h*.13,cx+tw,ty+h*.20);
@@ -212,9 +227,10 @@ function buildStatic(){
       c.quadraticCurveTo(cx+u*w0*.55,sy+h*.07,ex,ey);c.stroke();
       // needle flicks at the branch tip
       c.lineWidth=1.4;
-      for(var n=0;n<4;n++){var na=(rnd()-.5)*1.1+(u>0?.5:-.5);
+      for(var n=0;n<8;n++){var na=(rnd()-.5)*1.3+(u>0?.5:-.5);
+        c.strokeStyle=rnd()<.3?'#3a7d57':greens[2+Math.floor(rnd()*3)];
         c.beginPath();c.moveTo(ex,ey);
-        c.lineTo(ex+Math.cos(na)*h*.022,ey+Math.abs(Math.sin(na))*h*.016+h*.006);c.stroke()}
+        c.lineTo(ex+Math.cos(na)*h*.030,ey+Math.abs(Math.sin(na))*h*.020+h*.006);c.stroke()}
       // snow resting on some branches
       if(rnd()<.4){c.strokeStyle='rgba(240,246,252,.5)';c.lineWidth=2;
         c.beginPath();c.moveTo(cx+u*w0*.45,sy+h*.058);
@@ -222,13 +238,16 @@ function buildStatic(){
     }
   }
   // ornaments with a specular dot
-  var cols=['#c8402f','#e0a83c','#3f8f8a','#e8dcc0','#a8324f'];
+  var cols=['#b03a30','#d9a84e','#3f8f8a','#e3d3ae','#9c3049'];
   for(var o=0;o<46;o++){var v=Math.pow(rnd(),.8),oy=tg.top+h*.06+v*h*.78;
     var ow=h*(.05+v*.27),ox=cx+(rnd()*2-1)*ow*.88,orad=3.5+rnd()*4.5;
     c.fillStyle=cols[Math.floor(rnd()*cols.length)];
     c.beginPath();c.arc(ox,oy,orad,0,7);c.fill();
     c.fillStyle='rgba(255,255,255,.75)';
-    c.beginPath();c.arc(ox-orad*.35,oy-orad*.35,orad*.28,0,7);c.fill()}
+    c.beginPath();c.arc(ox-orad*.35,oy-orad*.35,orad*.28,0,7);c.fill();
+    if(o%3===0){c.strokeStyle='rgba(176,58,48,.9)';c.lineWidth=1.8;
+      c.beginPath();c.ellipse(ox-orad*.55,oy-orad*1.25,orad*.55,orad*.3,-.6,0,7);c.stroke();
+      c.beginPath();c.ellipse(ox+orad*.55,oy-orad*1.25,orad*.55,orad*.3,.6,0,7);c.stroke()}}
   // gold tinsel swooping between the tiers
   c.strokeStyle='rgba(224,178,92,.75)';c.lineWidth=1.6;
   for(var tn=0;tn<6;tn++){var ty2=tg.top+h*(.14+tn*.115),tw2=h*(.09+tn*.038);
@@ -243,11 +262,15 @@ function buildStatic(){
   // sparkle on the snowfield
   for(var gs=0;gs<70;gs++){c.fillStyle='rgba(255,255,255,'+(.25+rnd()*.6)+')';
     c.beginPath();c.arc(rnd()*W,H*.90+rnd()*H*.07,.7+rnd()*1.3,0,7);c.fill()}
-  // gift boxes at the foot
-  [[-0.30,'#a8324f','#e8dcc0'],[0.24,'#2e5f5a','#e0a83c'],[0.36,'#c8402f','#f2e3c2']].forEach(function(gf){
-    var gw=h*.085,gh=h*.062,gx=cx+gf[0]*h-gw/2,gy=base-gh+h*.012;
-    c.fillStyle=gf[1];c.fillRect(gx,gy,gw,gh);
-    c.fillStyle=gf[2];c.fillRect(gx+gw*.44,gy,gw*.12,gh);c.fillRect(gx,gy+gh*.4,gw,gh*.14)});
+  // small gold stars
+  function starOrn(x,y,r){c.fillStyle='#d9a84e';c.beginPath();
+    for(var i2=0;i2<10;i2++){var a2=-Math.PI/2+i2*Math.PI/5,rr=i2%2?r*.45:r;
+      var px2=x+Math.cos(a2)*rr,py2=y+Math.sin(a2)*rr;
+      if(i2===0)c.moveTo(px2,py2);else c.lineTo(px2,py2)}
+    c.closePath();c.fill();
+    c.fillStyle='rgba(255,246,220,.85)';c.beginPath();c.arc(x-r*.25,y-r*.25,r*.16,0,7);c.fill()}
+  for(var so=0;so<12;so++){var sv=.08+rnd()*.82;
+    starOrn(cx+(rnd()*2-1)*h*(.04+sv*.26),tg.top+h*(.05+sv*.80),5+rnd()*4)}
   // garland light positions, spiralling down the tree
   lights=[];
   for(var li=0;li<64;li++){var lv=li/63,ly=tg.top+h*.05+lv*h*.80;
@@ -297,11 +320,17 @@ function draw(t){
   // falling snow, in front of the scene but behind the fog
   if(!still)flakes.forEach(function(fl){
     var fy=(fl.y+t/1000*fl.v)%H,fx=fl.x+Math.sin(t/1600+fl.p)*14;
-    s.fillStyle='rgba(255,255,255,.75)';s.beginPath();s.arc(fx,fy,fl.r,0,7);s.fill()});
+    glow(fx,fy,fl.r*2.6,'255,255,255',.30);
+    s.fillStyle='rgba(255,255,255,.55)';s.beginPath();s.arc(fx,fy,fl.r*.6,0,7);s.fill()});
+  s.restore();
+}
+function drawDust(t){
+  dctx.clearRect(0,0,W,H);
   sparks=sparks.filter(function(k){return t-k.t0<1600});
   sparks.forEach(function(k){var age=(t-k.t0)/1600,x=k.x+k.vx*age*60,y=k.y+k.vy*age*60-age*age*46;
-    glow(x,y,k.r*(1-age*.5),'255,205,110',(1-age)*.85)});
-  s.restore();
+    var r=k.r*(1-age*.5)*2.4,g=dctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,'rgba(255,220,150,'+((1-age)*.9)+')');g.addColorStop(1,'rgba(255,205,110,0)');
+    dctx.fillStyle=g;dctx.fillRect(x-r,y-r,r*2,r*2)});
 }
 function fogUp(){
   var small=document.createElement('canvas');small.width=Math.ceil(W/28);small.height=Math.ceil(H/28);
@@ -406,18 +435,20 @@ $('copy').onclick=function(){var b=this;function fail(){b.textContent='コピー
 function resize(){
   if(W===innerWidth&&Math.abs(H-innerHeight)<160)return;
   W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
-  [sc,fc].forEach(function(c){c.width=W*dpr;c.height=H*dpr;c.getContext('2d').setTransform(dpr,0,0,dpr,0,0)});
+  [sc,fc,dc].forEach(function(c){c.width=W*dpr;c.height=H*dpr;c.getContext('2d').setTransform(dpr,0,0,dpr,0,0)});
   buildStatic();draw(0);fogUp();
   if(state==='read'){f.clearRect(0,0,W,H)}
 }
 addEventListener('resize',resize);resize();
 addEventListener('pointermove',function(e){
-  tarX=(e.clientX/Math.max(W,1)-.5)*-11;tarY=(e.clientY/Math.max(H,1)-.5)*-7});
+  tarX=(e.clientX/Math.max(W,1)-.5)*-6;tarY=(e.clientY/Math.max(H,1)-.5)*-4});
 if(!still)(function loop(t){flare*=.965;
   night+=((dark?1:0)-night)*.025;parX+=(tarX-parX)*.045;parY+=(tarY-parY)*.045;
+  document.documentElement.style.setProperty('--px',parX.toFixed(2)+'px');
+  document.documentElement.style.setProperty('--py',parY.toFixed(2)+'px');
   if(state==='read'){f.globalCompositeOperation='source-over';
     f.fillStyle='rgba(190,205,216,0.00045)';f.fillRect(0,0,W,H)}
-  draw(t||0);requestAnimationFrame(loop)})();
+  draw(t||0);drawDust(t||0);requestAnimationFrame(loop)})();
 })();
 </script>
 </body>
