@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>クリスマスの窓</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#0c1620;color:#fbf3e4;font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#fog{touch-action:none;cursor:grab}
+.frame{position:fixed;inset:0;pointer-events:none;border:12px solid #14202a;box-shadow:inset 0 0 0 1px #ffffff26,inset 0 0 90px #0009}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:36px 28px;text-align:center;pointer-events:none}
+.ui>*{pointer-events:auto;max-width:28em}
+h1{font-size:1.6rem;font-weight:500;line-height:1.8;margin:0;color:#14202a}
+form{display:flex;flex-direction:column;gap:14px;width:min(100%,300px);color:#14202a}
+input{font:inherit;font-size:1.25rem;text-align:center;padding:10px;background:transparent;border:0;border-bottom:1px solid #14202a;color:#14202a}
+input::placeholder{color:#3d4d59}
+button{font:inherit;min-height:44px;padding:8px 22px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+form button{background:#14202a;color:#fbf3e4}
+:focus-visible{outline:2px solid #ffcf7a;outline-offset:3px}
+#guide{position:fixed;left:0;right:0;bottom:calc(44px + env(safe-area-inset-bottom,0px));text-align:center;color:#14202a}
+#guide button{display:block;margin:12px auto 0;font-size:.85rem}
+#card{opacity:0;transition:opacity 1.2s;pointer-events:none;padding:28px 20px;line-height:2.1;text-shadow:0 1px 12px #000;background:radial-gradient(closest-side,#08101acc 55%,transparent);max-width:34em;max-height:80%;overflow:auto}
+#card.on{pointer-events:auto}
+#greet{font-size:1.5rem;font-weight:700;margin:0 0 16px}
+#card p{margin:0 0 12px;text-wrap:pretty}
+#card button{font-size:.85rem;margin:6px 3px}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<canvas id="fog" aria-hidden="true"></canvas>
+<div class="frame" aria-hidden="true"></div>
+<main class="ui">
+  <div id="start">
+    <h1>窓の向こうに、<br>あなたへの言葉があります</h1>
+    <form id="form">
+      <input id="name" aria-label="お名前" value="あなた" maxlength="24" autocomplete="off">
+      <small>お名前は変えなくても大丈夫です。<br>入力しても、送信も保存もされません。</small>
+      <button>窓辺に立つ</button>
+    </form>
+  </div>
+  <div id="card" hidden aria-live="polite">
+    <p id="greet"></p><p id="msg"></p><p id="close"></p>
+    <button id="again">もう一度曇らせる</button><button id="copy">言葉をコピー</button><button id="change">名前を変える</button>
+  </div>
+</main>
+<div id="guide" hidden>指で、窓を拭いてください<button id="auto">自動で拭く</button></div>
+<script>
+(function(){
+var GREETINGS = [
+          "{name}、メリークリスマス。",
+          "{name}へ、星あかりのクリスマスを。",
+          "メリークリスマス、{name}。",
+          "{name}、今夜は特別な夜ですね。",
+          "{name}へ、心を込めてメリークリスマス。",
+          "雪の夜に、{name}へ。メリークリスマス。",
+          "{name}、聖なる夜のご挨拶を。",
+          "{name}へ、ベルの音とともにメリークリスマス。"
+        ];
+var AFFIRMATIONS = [
+          "あなたがいてくれることが、誰かにとっての贈り物です。",
+          "その優しさは、冬の夜のあかりのように周りを照らしています。",
+          "あなたの笑顔は、どんなイルミネーションよりも明るいです。",
+          "一年よくがんばりましたね。今夜はゆっくり休んでください。",
+          "あなたの存在そのものが、クリスマスの奇跡みたいです。",
+          "あなたの言葉には、人を温める魔法があります。",
+          "あなたと過ごせる時間は、何よりの宝物です。",
+          "その頑張りは、きっと誰かの心に届いています。"
+        ];
+var WISHES = [
+          "今夜の雪が、あなたの一年の疲れをそっと白く包んでくれますように。",
+          "キャンドルのあかりのように、あなたの心に小さくて確かな温もりが灯り続けますように。",
+          "遠くで鳴るベルの音が、うれしい知らせを運んできてくれますように。",
+          "ツリーの星が、あなたが進みたい道をやさしく照らしてくれますように。",
+          "温かい飲み物と大切な人の笑顔に囲まれる、穏やかな夜になりますように。",
+          "今年がんばってきたあなたに、サンタさんからとびきりのご褒美が届きますように。",
+          "雪だるまが微笑むような、ほっとする幸せがあなたのそばにありますように。",
+          "イルミネーションのひとつひとつが、あなたの未来の希望に変わりますように。",
+          "冷たい風の中でも、あなたの心はいつも春のように温かくありますように。",
+          "今夜見上げる星の数だけ、うれしいことがあなたを待っていますように。",
+          "リースの輪のように、幸せが途切れることなく巡ってきますように。",
+          "プレゼントのリボンをほどく瞬間のような、ときめきが何度も訪れますように。"
+        ];
+var CLOSINGS = [
+          "どうぞ素敵なクリスマスをお過ごしください。",
+          "新しい年が、あなたにとって実り多い一年になりますように。",
+          "あなたの笑顔が、来年もたくさん咲きますように。",
+          "心安らぐ夜と、希望に満ちた朝が訪れますように。",
+          "幸せが雪のように静かに積もっていく一年になりますように。",
+          "あなたの願いが、星に届いて叶いますように。",
+          "温もりに包まれた、忘れられない夜になりますように。",
+          "来年もあなたらしく、輝いていけますように。"
+        ];
+var $=function(id){return document.getElementById(id)};
+var sc=$('scene'),fc=$('fog'),s=sc.getContext('2d'),f=fc.getContext('2d');
+var W,H,dpr,lights=[],state='start',cells={},last=null,text='',name='',timer=0;
+var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function glow(x,y,r,c,a){var g=s.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+c+','+a+')');g.addColorStop(1,'rgba('+c+',0)');s.fillStyle=g;s.fillRect(x-r,y-r,r*2,r*2)}
+function draw(t){
+  var g=s.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1724');g.addColorStop(1,'#2a1c1a');s.fillStyle=g;s.fillRect(0,0,W,H);
+  var cx=W/2,base=H*.94,h=Math.min(H*.76,W*1.25);
+  glow(cx,base-h*.4,h*.75,'255,170,80',.38);
+  s.fillStyle='#10291f';
+  for(var i=0;i<6;i++){var y=base-h+i*h*.135,w=h*(.09+i*.047);
+    s.beginPath();s.moveTo(cx,y);s.quadraticCurveTo(cx+w*.3,y+h*.14,cx+w,y+h*.23);s.quadraticCurveTo(cx,y+h*.19,cx-w,y+h*.23);s.quadraticCurveTo(cx-w*.3,y+h*.14,cx,y);s.fill()}
+  lights.forEach(function(l){var y=base-h*.95+l.v*h*.85,x=cx+l.u*h*(.02+l.v*.27),a=still?.9:.7+.3*Math.sin(t/900+l.p);
+    glow(x,y,l.r*5,'255,190,100',a*.5);glow(x,y,l.r,'255,244,214',a)});
+  glow(cx,base-h,30,'255,226,150',1);
+}
+function fogUp(){
+  var small=document.createElement('canvas');small.width=Math.ceil(W/28);small.height=Math.ceil(H/28);
+  small.getContext('2d').drawImage(sc,0,0,small.width,small.height);
+  f.globalCompositeOperation='source-over';f.drawImage(small,0,0,W,H);
+  f.fillStyle='rgba(188,204,214,.82)';f.fillRect(0,0,W,H);
+  for(var i=0;i<W*H/900;i++){f.fillStyle='rgba(255,255,255,'+Math.random()*.25+')';f.beginPath();f.arc(Math.random()*W,Math.random()*H,Math.random()*1.6,0,7);f.fill()}
+  cells={};
+}
+function wipe(x,y,px,py){
+  var r=Math.max(34,Math.min(W,H)*.075);
+  f.globalCompositeOperation='destination-out';f.lineCap='round';
+  [[2,.25],[1.5,.6],[1,.9]].forEach(function(p){f.lineWidth=r*p[0];f.strokeStyle='rgba(0,0,0,'+p[1]+')';f.beginPath();f.moveTo(px,py);f.lineTo(x+.1,y);f.stroke()});
+  var n=Math.ceil(Math.hypot(x-px,y-py)/20)+1;
+  for(var i=0;i<=n;i++){var qx=px+(x-px)*i/n,qy=py+(y-py)*i/n;
+    for(var a=-1;a<=1;a++)for(var b=-1;b<=1;b++){var gx=Math.floor((qx+a*r*.6)/W*12),gy=Math.floor((qy+b*r*.6)/H*16);
+      if(gx>=0&&gx<12&&gy>=0&&gy<16)cells[gx+','+gy]=1}}
+  if(state!=='wipe')return;
+  var ratio=Object.keys(cells).length/192;
+  $('card').hidden=false;$('card').style.opacity=Math.min(1,ratio/.38);
+  if(ratio>=.38){state='read';$('card').classList.add('on');$('guide').hidden=true}
+}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function begin(){
+  clearInterval(timer);state='wipe';fogUp();
+  var n=name==='あなた'||/(さん|様|さま|くん|ちゃん|先生)$/.test(name)?name:name+'さん';
+  var g=pick(GREETINGS).split('{name}').join(n),m=pick(AFFIRMATIONS)+pick(WISHES),c=pick(CLOSINGS);
+  $('greet').textContent=g;$('msg').textContent=m;$('close').textContent=c;text=g+'\n'+m+'\n'+c;
+  $('start').hidden=true;$('card').hidden=true;$('card').style.opacity=0;$('card').classList.remove('on');$('guide').hidden=false;$('copy').textContent='言葉をコピー';
+}
+$('name').onfocus=function(){var i=this;setTimeout(function(){i.select()},0)};
+$('form').onsubmit=function(e){e.preventDefault();name=$('name').value.trim();if(!name){name=$('name').value='あなた'}$('name').blur();begin()};
+fc.onpointerdown=function(e){if(state==='start')return;fc.setPointerCapture(e.pointerId);last=[e.clientX,e.clientY];wipe(e.clientX,e.clientY,e.clientX,e.clientY)};
+fc.onpointermove=function(e){if(!last)return;wipe(e.clientX,e.clientY,last[0],last[1]);last=[e.clientX,e.clientY]};
+fc.onpointerup=fc.onpointercancel=function(){last=null};
+$('auto').onclick=function(){clearInterval(timer);var i=0,p=[0,H*.2];timer=setInterval(function(){i++;var q=[W*(.5+.4*Math.sin(i/4)),H*(.2+i*.01)];wipe(q[0],q[1],p[0],p[1]);p=q;if(state!=='wipe'||i>70)clearInterval(timer)},24)};
+$('again').onclick=begin;
+$('change').onclick=function(){state='start';fogUp();$('card').hidden=true;$('start').hidden=false;$('name').focus()};
+$('copy').onclick=function(){var b=this;function fail(){b.textContent='コピーできませんでした'}
+  if(!navigator.clipboard)return fail();navigator.clipboard.writeText(text).then(function(){b.textContent='コピーしました'},fail)};
+function resize(){
+  if(W===innerWidth&&Math.abs(H-innerHeight)<160)return;
+  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
+  [sc,fc].forEach(function(c){c.width=W*dpr;c.height=H*dpr;c.getContext('2d').setTransform(dpr,0,0,dpr,0,0)});
+  lights=[];for(var i=0;i<60;i++){var v=Math.sqrt((i+.5)/60);lights.push({v:v,u:Math.sin(i*2.4)*.92,r:3+Math.random()*4,p:Math.random()*7})}
+  draw(0);fogUp();
+  if(state==='read'){f.clearRect(0,0,W,H)}
+}
+addEventListener('resize',resize);resize();
+if(!still)(function loop(t){draw(t||0);requestAnimationFrame(loop)})();
+})();
+</script>
+</body>
+</html>
